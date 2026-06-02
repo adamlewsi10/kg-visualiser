@@ -3,7 +3,30 @@
 (() => {
   const cfg = window.KG_CONFIG || {};
   const API_BASE = (cfg.API_BASE_URL || '').replace(/\/+$/, '');
-  const TOKEN = cfg.ACCESS_TOKEN || '';
+  const API_PATH = cfg.API_PATH || '/api/graph';
+  const PASSWORD_GATE = cfg.PASSWORD_GATE === true;
+  let TOKEN = cfg.ACCESS_TOKEN || '';
+  const PW_KEY = 'kg.site_password';
+
+  if (PASSWORD_GATE) {
+    try {
+      const stored = sessionStorage.getItem(PW_KEY);
+      if (stored) TOKEN = stored;
+    } catch (_) { /* sessionStorage unavailable */ }
+  }
+
+  function promptForPassword(message) {
+    const pw = window.prompt(message || 'Site password:');
+    if (!pw) return null;
+    TOKEN = pw;
+    try { sessionStorage.setItem(PW_KEY, pw); } catch (_) {}
+    return pw;
+  }
+
+  function clearPassword() {
+    TOKEN = '';
+    try { sessionStorage.removeItem(PW_KEY); } catch (_) {}
+  }
 
   const TYPE_COLOURS = {
     person: getCss('--t-person'),
@@ -58,12 +81,28 @@
   let activeTypes = new Set(); // empty = all
   let selectedNode = null;
 
-  async function fetchGraph() {
+  async function fetchGraph(attempt = 0) {
+    if (PASSWORD_GATE && !TOKEN) {
+      if (!promptForPassword('Site password:')) {
+        showError('Password required to view the graph.');
+        return;
+      }
+    }
     showLoading(true);
     showError(null);
     try {
       const headers = TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {};
-      const res = await fetch(`${API_BASE}/api/graph`, { headers, cache: 'no-store' });
+      const url = `${API_BASE}${API_PATH}`;
+      const res = await fetch(url, { headers, cache: 'no-store' });
+      if (res.status === 401 && PASSWORD_GATE && attempt < 2) {
+        clearPassword();
+        showLoading(false);
+        if (!promptForPassword('Incorrect password — try again:')) {
+          showError('Password required to view the graph.');
+          return;
+        }
+        return fetchGraph(attempt + 1);
+      }
       if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
       graph = await res.json();
       indexGraph();

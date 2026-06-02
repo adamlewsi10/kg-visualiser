@@ -7,35 +7,60 @@ Vanilla JS + D3 v7 from CDN — no build step, no npm install.
 ## Stack
 - `index.html` — markup + D3 CDN tag
 - `styles.css` — dark theme, mobile-responsive
-- `config.js` — runtime config (API URL, optional token)
+- `config.js` — runtime config (API path, password gate toggle)
 - `app.js` — fetch, simulation, interactions, side panel
+- `netlify/functions/graph.js` — password-checking proxy to the Railway API
+
+## Architecture
+
+```
+browser → Netlify static page
+  ↓ (password as bearer)
+Netlify Function /.netlify/functions/graph
+  ↓ (real bearer token, server-side)
+Railway /api/graph
+  ↓ (read-only, in-memory cached)
+Google Drive knowledge-graph.jsonld
+```
+
+The Railway bearer token never reaches the browser — only the function (which
+holds it as a Netlify env var) talks to Railway. The browser sends the site
+password as a bearer token; the function verifies it with a timing-safe
+comparison before proxying.
 
 ## Local dev
 
 ```sh
-# 1. Start the API (in obsidian-vault-sync/):
+# 1. Start the Railway API locally (in obsidian-vault-sync/):
 GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… GOOGLE_REFRESH_TOKEN=… \
   PORT=8123 node src/server.js
 
-# 2. Serve this dir:
-python3 -m http.server 8124
+# 2. Disable the password gate in config.js:
+#    PASSWORD_GATE: false
+#    API_BASE_URL: 'http://localhost:8123'
+#    API_PATH: '/api/graph'
 
+# 3. Serve this dir:
+python3 -m http.server 8124
 # Open http://localhost:8124
 ```
 
-`config.js` defaults to `http://localhost:8123` so local dev works out of the box.
+To exercise the proxy locally, use `netlify dev` (requires `netlify-cli`).
 
-## Deploy
+## Deploy (Netlify)
 
-1. **Set the API URL.** Edit `config.js` and change `API_BASE_URL` to the
-   Railway public domain for the API service. Optionally fill `ACCESS_TOKEN`
-   if the API requires a bearer token.
-2. **Push to GitHub.** Netlify auto-deploys `main`.
-3. **Turn password protection on** in Netlify before any traffic:
-   _Site settings → Access control → Visitor access → set a password._
+Linked to `adamlewsi10/kg-visualiser`. Set these env vars on the site:
 
-> **The graph contains sensitive personal data. Do not deploy without
-> password protection turned on.**
+| Name | Value |
+|---|---|
+| `KG_SITE_PASSWORD` | The password users type into the page |
+| `KG_API_URL` | `https://kg-visualiser-api-production.up.railway.app` |
+| `KG_API_BEARER_TOKEN` | The Railway service's bearer token (`KG_API_ACCESS_TOKEN` on the Railway side) |
+
+`config.js` ships with `PASSWORD_GATE: true` and `API_PATH: '/.netlify/functions/graph'` — no per-deploy editing required.
+
+> **The graph contains sensitive personal data. Do not unset
+> `KG_SITE_PASSWORD` or set `PASSWORD_GATE: false` in production.**
 
 ## Features
 - Force-directed graph: nodes coloured by type, sized by weight; zoom / pan / drag
