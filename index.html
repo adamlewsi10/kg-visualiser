@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Knowledge Graph</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="title">knowledge graph</span>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="search nodes…" autocomplete="off" spellcheck="false" />
+      <select id="type-filter" aria-label="type filter">
+        <option value="">all types</option>
+      </select>
+      <button id="refresh" type="button" title="re-fetch graph">refresh</button>
+    </div>
+    <div class="meta">
+      <span id="updated" class="muted">…</span>
+    </div>
+  </header>
+
+  <main id="canvas">
+    <svg id="graph"></svg>
+    <div id="loading" class="overlay">loading graph…</div>
+    <div id="error" class="overlay hidden"></div>
+    <div id="stats" class="stats">
+      <div><strong id="stat-nodes">–</strong><span>nodes</span></div>
+      <div><strong id="stat-edges">–</strong><span>edges</span></div>
+      <div><strong id="stat-orphans">–</strong><span>orphans</span></div>
+      <div><strong id="stat-cluster">–</strong><span>largest cluster</span></div>
+    </div>
+    <div id="legend" class="legend"></div>
+  </main>
+
+  <aside id="panel" class="panel hidden">
+    <button class="close" type="button" aria-label="close">×</button>
+    <header>
+      <span class="type-pill" id="panel-type"></span>
+      <h2 id="panel-name"></h2>
+    </header>
+    <section class="context">
+      <p id="panel-context"></p>
+    </section>
+    <section>
+      <h3>connections <span id="panel-conn-count" class="muted"></span></h3>
+      <ul id="panel-connections" class="connections"></ul>
+    </section>
+    <section>
+      <h3>source notes <span id="panel-source-count" class="muted"></span></h3>
+      <ul id="panel-sources" class="sources"></ul>
+    </section>
+  </aside>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
